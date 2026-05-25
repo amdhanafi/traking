@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>To Do List</title>
+
+  <style>
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body{
+      background:#0f172a;
+      min-height:100vh;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      padding:20px;
+      color:white;
+    }
+
+    .container{
+      width:100%;
+      max-width:500px;
+      background:#1e293b;
+      padding:25px;
+      border-radius:20px;
+      box-shadow:0 10px 30px rgba(0,0,0,0.3);
+    }
+
+    h1{
+      text-align:center;
+      margin-bottom:20px;
+    }
+
+    .streak-box{
+      background:#0f766e;
+      padding:15px;
+      border-radius:15px;
+      text-align:center;
+      margin-bottom:20px;
+      font-size:18px;
+      font-weight:bold;
+      box-shadow:0 5px 15px rgba(0,0,0,0.2);
+    }
+
+    #streakCount{
+      color:#facc15;
+      font-size:24px;
+    }
+
+    .input-group{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      margin-bottom:20px;
+    }
+
+    input{
+      padding:12px;
+      border:none;
+      border-radius:10px;
+      outline:none;
+      font-size:16px;
+    }
+
+    button{
+      padding:12px;
+      border:none;
+      border-radius:10px;
+      background:#3b82f6;
+      color:white;
+      font-size:16px;
+      cursor:pointer;
+      transition:0.2s;
+    }
+
+    button:hover{
+      background:#2563eb;
+    }
+
+    .task-list{
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+
+    .task{
+      background:#334155;
+      padding:15px;
+      border-radius:15px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      animation:fadeIn 0.3s ease;
+    }
+
+    .task-info{
+      display:flex;
+      flex-direction:column;
+      gap:5px;
+    }
+
+    .task-title{
+      font-size:18px;
+      font-weight:bold;
+      transition:0.2s;
+    }
+
+    .task-time{
+      font-size:14px;
+      color:#cbd5e1;
+    }
+
+    .done{
+      text-decoration: line-through;
+      opacity:0.6;
+    }
+
+    .checkbox{
+      width:22px;
+      height:22px;
+      cursor:pointer;
+    }
+
+    .empty{
+      text-align:center;
+      color:#94a3b8;
+      margin-top:10px;
+    }
+
+    @keyframes fadeIn{
+      from{
+        opacity:0;
+        transform:translateY(10px);
+      }
+      to{
+        opacity:1;
+        transform:translateY(0);
+      }
+    }
+
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <h1>📌 To Do List</h1>
+
+    <div class="streak-box">
+      🔥 Streak Produktif:
+      <span id="streakCount">0</span> Hari
+    </div>
+
+    <div class="input-group">
+      <input type="text" id="taskInput" placeholder="Masukkan task...">
+
+      <input type="time" id="timeInput">
+
+      <button id="addBtn">Tambah Task</button>
+    </div>
+
+    <div class="task-list" id="taskList">
+      <p class="empty" id="emptyText">
+        Belum ada task
+      </p>
+    </div>
+
+  </div>
+
+  <script>
+
+    const taskList = document.getElementById("taskList");
+    const emptyText = document.getElementById("emptyText");
+    const addBtn = document.getElementById("addBtn");
+
+    const streakCount = document.getElementById("streakCount");
+
+    let streak = localStorage.getItem("streak")
+      ? parseInt(localStorage.getItem("streak"))
+      : 0;
+
+    streakCount.textContent = streak;
+
+    addBtn.addEventListener("click", addTask);
+
+    function addTask(){
+
+      const taskInput = document.getElementById("taskInput");
+      const timeInput = document.getElementById("timeInput");
+
+      const taskValue = taskInput.value.trim();
+      const timeValue = timeInput.value;
+
+      if(taskValue === ""){
+        alert("Task tidak boleh kosong!");
+        return;
+      }
+
+      emptyText.style.display = "none";
+
+      const taskDiv = document.createElement("div");
+      taskDiv.classList.add("task");
+
+      taskDiv.innerHTML = `
+        <div class="task-info">
+          <span class="task-title">${taskValue}</span>
+          <span class="task-time">
+            ⏰ ${timeValue || "Tanpa waktu"}
+          </span>
+        </div>
+
+        <input type="checkbox" class="checkbox">
+      `;
+
+      const checkbox = taskDiv.querySelector(".checkbox");
+      const title = taskDiv.querySelector(".task-title");
+
+      checkbox.addEventListener("change", function(){
+
+        if(this.checked){
+
+          title.classList.add("done");
+
+          streak++;
+
+        } else {
+
+          title.classList.remove("done");
+
+          if(streak > 0){
+            streak--;
+          }
+        }
+
+        localStorage.setItem("streak", streak);
+
+        streakCount.textContent = streak;
+      });
+
+      taskList.appendChild(taskDiv);
+
+      taskInput.value = "";
+      timeInput.value = "";
+    }
+
+  </script>
+
+</body>
+</html>
