@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <title>To Do List Progress</title>
+  <title>To Do List Tracker</title>
 
   <style>
 
@@ -61,6 +61,7 @@
       color:white;
       cursor:pointer;
       font-size:16px;
+      transition:0.2s;
     }
 
     button:hover{
@@ -77,6 +78,7 @@
       background:#334155;
       padding:20px;
       border-radius:18px;
+      animation:fadeIn 0.3s ease;
     }
 
     .task-header{
@@ -94,11 +96,7 @@
     .task-time{
       font-size:14px;
       color:#cbd5e1;
-    }
-
-    .done{
-      text-decoration:line-through;
-      opacity:0.6;
+      margin-top:5px;
     }
 
     .progress-grid{
@@ -115,7 +113,6 @@
       background:#475569;
       cursor:pointer;
       transition:0.2s;
-      position:relative;
     }
 
     .day-box:hover{
@@ -140,6 +137,7 @@
       margin-top:15px;
       font-size:14px;
       color:#cbd5e1;
+      flex-wrap:wrap;
     }
 
     .legend-box{
@@ -156,6 +154,27 @@
       background:#22c55e;
     }
 
+    .delete-btn{
+      background:#ef4444;
+      padding:8px 14px;
+      font-size:14px;
+    }
+
+    .delete-btn:hover{
+      background:#dc2626;
+    }
+
+    @keyframes fadeIn{
+      from{
+        opacity:0;
+        transform:translateY(10px);
+      }
+      to{
+        opacity:1;
+        transform:translateY(0);
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -166,7 +185,9 @@
 
     <div class="input-group">
       <input type="text" id="taskInput" placeholder="Masukkan task...">
+
       <input type="time" id="timeInput">
+
       <button onclick="addTask()">Tambah</button>
     </div>
 
@@ -177,6 +198,10 @@
   <script>
 
     const taskList = document.getElementById("taskList");
+
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+    renderTasks();
 
     function addTask(){
 
@@ -191,65 +216,125 @@
         return;
       }
 
-      const taskCard = document.createElement("div");
-      taskCard.classList.add("task-card");
+      const newTask = {
+        id: Date.now(),
+        title: taskValue,
+        time: timeValue,
+        progress: Array(30).fill(false)
+      };
 
-      const today = new Date();
+      tasks.push(newTask);
 
-      let boxesHTML = "";
-
-      for(let i = 0; i < 30; i++){
-
-        const date = new Date();
-        date.setDate(today.getDate() - (29 - i));
-
-        const day = date.getDate();
-
-        boxesHTML += `
-          <div>
-            <div class="day-box"></div>
-            <div class="date-label">${day}</div>
-          </div>
-        `;
-      }
-
-      taskCard.innerHTML = `
-        <div class="task-header">
-
-          <div>
-            <div class="task-title">${taskValue}</div>
-            <div class="task-time">
-              ⏰ ${timeValue || "Tanpa waktu"}
-            </div>
-          </div>
-
-        </div>
-
-        <div class="progress-grid">
-          ${boxesHTML}
-        </div>
-
-        <div class="legend">
-          <div class="legend-box gray"></div> Belum
-
-          <div class="legend-box green"></div> Selesai
-        </div>
-      `;
-
-      const boxes = taskCard.querySelectorAll(".day-box");
-
-      boxes.forEach(box => {
-
-        box.addEventListener("click", () => {
-          box.classList.toggle("active");
-        });
-
-      });
-
-      taskList.prepend(taskCard);
+      saveTasks();
+      renderTasks();
 
       taskInput.value = "";
       timeInput.value = "";
+    }
+
+    function saveTasks(){
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+    }
+
+    function renderTasks(){
+
+      taskList.innerHTML = "";
+
+      if(tasks.length === 0){
+        taskList.innerHTML = `
+          <p style="text-align:center; color:#94a3b8;">
+            Belum ada task
+          </p>
+        `;
+        return;
+      }
+
+      tasks.forEach(task => {
+
+        const taskCard = document.createElement("div");
+        taskCard.classList.add("task-card");
+
+        const today = new Date();
+
+        let boxesHTML = "";
+
+        for(let i = 0; i < 30; i++){
+
+          const date = new Date();
+          date.setDate(today.getDate() - (29 - i));
+
+          const day = date.getDate();
+
+          boxesHTML += `
+            <div>
+              <div 
+                class="day-box ${task.progress[i] ? "active" : ""}"
+                onclick="toggleProgress(${task.id}, ${i})"
+              ></div>
+
+              <div class="date-label">${day}</div>
+            </div>
+          `;
+        }
+
+        taskCard.innerHTML = `
+          <div class="task-header">
+
+            <div>
+              <div class="task-title">${task.title}</div>
+
+              <div class="task-time">
+                ⏰ ${task.time || "Tanpa waktu"}
+              </div>
+            </div>
+
+            <button 
+              class="delete-btn"
+              onclick="deleteTask(${task.id})"
+            >
+              Hapus
+            </button>
+
+          </div>
+
+          <div class="progress-grid">
+            ${boxesHTML}
+          </div>
+
+          <div class="legend">
+            <div class="legend-box gray"></div> Belum
+
+            <div class="legend-box green"></div> Selesai
+          </div>
+        `;
+
+        taskList.appendChild(taskCard);
+
+      });
+
+    }
+
+    function toggleProgress(taskId, index){
+
+      tasks = tasks.map(task => {
+
+        if(task.id === taskId){
+          task.progress[index] = !task.progress[index];
+        }
+
+        return task;
+      });
+
+      saveTasks();
+      renderTasks();
+    }
+
+    function deleteTask(taskId){
+
+      tasks = tasks.filter(task => task.id !== taskId);
+
+      saveTasks();
+      renderTasks();
     }
 
   </script>
